@@ -54,7 +54,10 @@ end;
 
 function TPartialWrapperStream.GetSize: Int64;
 begin
-  Result := (inherited Size) - FInitialPosition;
+  // FIX: was (inherited Size). Reading the Size property still goes through
+  // the virtual GetSize, even after 'inherited', so this method called itself
+  // again -> endless recursion, stack overflow.
+  Result := (inherited GetSize) - FInitialPosition;
   if Result > FPartSize then
     Result := FPartSize;
 end;
@@ -98,7 +101,10 @@ begin
   if Pos > FInitialPosition + FPartSize then
     Pos := FInitialPosition + FPartSize;
 
-  Result := inherited Seek(Pos, soFromBeginning);
+  // FIX: was soFromBeginning, a Word constant. That picks the old 32-bit
+  // TStream.Seek(Longint, Word) overload, which hands the call back to this
+  // virtual Int64 Seek -> endless recursion, stack overflow.
+  Result := inherited Seek(Pos, soBeginning);
   Result := Result - FInitialPosition;
 end;
 
